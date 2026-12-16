@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma" 
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id            Int                 @id @default(autoincrement())
+  email         String              @unique @db.VarChar(191)
+  username      String              @unique @db.VarChar(50)
+  passwordHash  String              @db.VarChar(255)
+  communityName String              @default("Közösség") @db.VarChar(100)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  events        Event[]             @relation("EventOrganizer")
+  registrations EventRegistration[]
+  bookmarks     EventBookmark[]
+}
+
+model Event {
+  id            Int                 @id @default(autoincrement())
+  title         String              @db.VarChar(150)
+  description   String              @db.Text
+  imageUrl      String?             @db.VarChar(2048)
+  category      String              @db.VarChar(80)
+  startsAt      DateTime
+  endsAt        DateTime
+  location      String              @db.VarChar(255)
+  capacity      Int
+  price         Int                 @default(0)
+  organizerId   Int
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  organizer     User                @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Cascade)
+  registrations EventRegistration[]
+  bookmarks     EventBookmark[]
+
+  @@index([startsAt])
+  @@index([category])
+  @@index([organizerId])
+}
+
+model EventRegistration {
+  id        Int      @id @default(autoincrement())
+  eventId   Int
+  userId    Int
+  createdAt DateTime @default(now())
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+model EventBookmark {
+  id        Int      @id @default(autoincrement())
+  eventId   Int
+  userId    Int
+  createdAt DateTime @default(now())
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
