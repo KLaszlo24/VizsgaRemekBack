@@ -14,6 +14,12 @@ const parsedUrl = connectionUrl ? new URL(connectionUrl) : undefined;
 if (process.env['NODE_ENV'] === 'production' && process.env['ALLOW_PRODUCTION_SEED'] !== 'true') {
   throw new Error('Production adatbázis seedelése le van tiltva.');
 }
+if (
+  process.env['NODE_ENV'] === 'production' &&
+  (!process.env['ADMIN_PASSWORD'] || process.env['ADMIN_PASSWORD'] === 'admin123')
+) {
+  throw new Error('Production seedhez egyedi ADMIN_PASSWORD szükséges.');
+}
 
 const adapter = new PrismaMariaDb({
   host: parsedUrl?.hostname ?? process.env['DATABASE_HOST'] ?? '127.0.0.1',
@@ -49,7 +55,7 @@ async function main() {
     'Tánc', 'Zene', 'Film & mozi', 'Kultúra', 'Gasztronómia', 'Főzés',
     'Kézműves', 'Fotózás', 'Könyvklub', 'Társasjáték', 'Technológia',
     'Oktatás', 'Nyelvtanulás', 'Önkéntesség', 'Családi program', 'Gyerekprogram',
-    'Állatbarát', 'Városnézés', 'Kerékpározás', 'Futás', 'Vízisportok',
+    'Állatbarát', 'Városnézés', 'Kerékpározás', 'Futás',
   ];
   for (const name of categories) {
     await prisma.eventCategory.upsert({

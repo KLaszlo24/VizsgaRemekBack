@@ -1,10 +1,12 @@
 import {
   ConflictException,
+  BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateCategoryDto, ResolveFeedbackDto, ResolveReportDto, UpdateCategoryDto } from './admin.dto.js';
+import { containsProfanity } from '../common/profanity.js';
 
 @Injectable()
 export class AdminService {
@@ -15,6 +17,7 @@ export class AdminService {
   }
 
   createCategory(input: CreateCategoryDto) {
+    this.validateCategoryName(input.name);
     return this.prisma.eventCategory.create({ data: input }).catch((error: unknown) => {
       if (this.isUniqueViolation(error)) throw new ConflictException('Ez a kategória már létezik.');
       throw error;
@@ -23,6 +26,7 @@ export class AdminService {
 
   async updateCategory(id: number, input: UpdateCategoryDto) {
     await this.ensureCategory(id);
+    if (input.name) this.validateCategoryName(input.name);
     try {
       return await this.prisma.eventCategory.update({ where: { id }, data: input });
     } catch (error) {
@@ -117,6 +121,12 @@ export class AdminService {
     const category = await this.prisma.eventCategory.findUnique({ where: { id } });
     if (!category) throw new NotFoundException('A kategória nem található.');
     return category;
+  }
+
+  private validateCategoryName(name: string) {
+    if (containsProfanity(name)) {
+      throw new BadRequestException('A kategória neve nem tartalmazhat sértő vagy trágár kifejezést.');
+    }
   }
 
   private isUniqueViolation(error: unknown): boolean {
