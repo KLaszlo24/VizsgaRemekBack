@@ -10,7 +10,11 @@ async function bootstrap() {
 
   app.enableShutdownHooks();
 
-  app.enableCors({ origin: true });
+  const allowedOrigins = process.env['CORS_ORIGINS']
+    ?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  app.enableCors({ origin: allowedOrigins?.length ? allowedOrigins : true });
 
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
@@ -21,6 +25,9 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(process.env.PORT ?? 3000);
+  const port = Number(process.env['PORT'] ?? 3000);
+  const host = process.env['HOST'] ?? '0.0.0.0';
+  await app.listen(port, host);
+  console.log(`API elérhető: http://${host}:${port}/api`);
 }
 await bootstrap();

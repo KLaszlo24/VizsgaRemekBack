@@ -14,6 +14,18 @@ Az API alapértelmezett címe `http://localhost:3000/api`. Az adatbázis-migrác
 
 A seedelés négy minta programot, a szervezői fiókot és 20 résztvevői fiókot hoz létre. Újrafuttatható, a programok és demo jelentkezések nem duplikálódnak.
 
+## Használat másik gépről (helyi hálózat)
+
+A chat csak akkor közös, ha mindenki ugyanazt a futó API-t és adatbázist használja. Ne indítsatok külön backend példányt külön, saját adatbázissal, mert akkor az üzenetek nem lesznek közösek. Fejlesztéshez az egyik számítógép legyen a szerver:
+
+1. A szervergépen fusson a Laragon MySQL és az API (`npm run start:dev`). Az API alapértelmezésben `0.0.0.0:3000` címen figyel, a MySQL maradjon a szervergépen `127.0.0.1` címen.
+2. A szervergépen futtasd a `ipconfig` parancsot, és keresd meg az aktív Wi-Fi/Ethernet adapter `IPv4 Address` értékét, például `192.168.1.25`.
+3. Engedélyezd a Windows tűzfalon a bejövő TCP forgalmat a 3000-es portra csak a privát hálózaton.
+4. A másik gépen az API címét a szervergép IP-jére állítsd, például `http://192.168.1.25:3000/api` — ne `localhost` legyen, mert az mindig az adott gépre mutat.
+5. Mindkét felhasználó ugyanazon a szerveren regisztráljon/jelentkezzen be. A tokennel a chat REST útvonalai (beszélgetések és üzenetek) ugyanabba az adatbázisba írnak és onnan olvasnak.
+
+Ez a LAN-os fejlesztői mód, és csak azonos helyi hálózaton működik. Másik helyről/internetről használathoz közösen elérhető HTTPS-es szerverre kell telepíteni az API-t és adatbázist (például hosting/VPS), majd az összes kliens ugyanannak a nyilvános API-címnek kell küldenie a kéréseket. A MySQL 3306-os portját ne tedd ki az internetre. Éles környezetben add meg a `CORS_ORIGINS` értékében a frontend pontos eredetét (például `https://programok.example.com`), és cseréld le a `JWT_SECRET`-et. A webes frontend még nincs ebben a projektben; ha később külön frontend készül, annak API-címét a fenti szerver URL-re kell konfigurálni.
+
 Demo belépés:
 
 - Szervező: `tamas@example.com`
