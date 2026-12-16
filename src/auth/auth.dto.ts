@@ -1,4 +1,11 @@
-import { IsEmail, IsOptional, IsString, MinLength, MaxLength } from 'class-validator';
+import {
+  IsEmail,
+  IsOptional,
+  IsString,
+  IsUrl,
+  MinLength,
+  MaxLength,
+} from 'class-validator';
 
 export class RegisterDto {
   @IsEmail()
@@ -19,6 +26,11 @@ export class RegisterDto {
   @IsString()
   @MaxLength(100)
   communityName?: string;
+
+  @IsOptional()
+  @IsUrl({ require_protocol: true })
+  @MaxLength(2048)
+  avatarUrl?: string;
 }
 
 export class LoginDto {

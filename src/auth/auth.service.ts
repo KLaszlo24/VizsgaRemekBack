@@ -15,6 +15,7 @@ const publicUser = {
   email: true,
   username: true,
   communityName: true,
+  avatarUrl: true,
   createdAt: true,
 } as const;
 
@@ -34,6 +35,7 @@ export class AuthService {
     username: string;
     password: string;
     communityName?: string;
+    avatarUrl?: string;
   }) {
     const passwordHash = await this.hashPassword(input.password);
 
@@ -44,6 +46,7 @@ export class AuthService {
           username: input.username,
           passwordHash,
           communityName: input.communityName,
+          avatarUrl: input.avatarUrl,
         },
         select: publicUser,
       });
@@ -104,6 +107,7 @@ export class AuthService {
     email: string;
     username: string;
     communityName?: string;
+    avatarUrl?: string | null;
     createdAt?: Date;
   }) {
     const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7;

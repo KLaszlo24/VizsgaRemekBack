@@ -12,13 +12,14 @@ export class UsersService {
         id: true,
         username: true,
         communityName: true,
+        avatarUrl: true,
         createdAt: true,
         _count: { select: { events: true, registrations: true } },
         events: {
-          where: { startsAt: { gte: new Date() } },
+          where: { endsAt: { gte: new Date() } },
           orderBy: { startsAt: 'asc' },
           include: {
-            organizer: { select: { id: true, username: true, communityName: true } },
+            organizer: { select: { id: true, username: true, communityName: true, avatarUrl: true } },
             _count: { select: { registrations: true } },
           },
         },
@@ -33,5 +34,21 @@ export class UsersService {
       },
       _count: undefined,
     };
+  }
+
+  async updateProfile(id: number, input: { avatarUrl?: string | null }) {
+    const user = await this.prisma.user.findUnique({ where: { id }, select: { id: true } });
+    if (!user) throw new NotFoundException('A felhasználó nem található.');
+
+    return this.prisma.user.update({
+      where: { id },
+      data: { avatarUrl: input.avatarUrl },
+      select: {
+        id: true,
+        username: true,
+        communityName: true,
+        avatarUrl: true,
+      },
+    });
   }
 }

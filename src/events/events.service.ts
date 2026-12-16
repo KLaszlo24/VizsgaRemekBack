@@ -12,7 +12,7 @@ import type { CreateEventDto, ListEventsQueryDto, UpdateEventDto } from './event
 
 const eventInclude = {
   organizer: {
-    select: { id: true, username: true, communityName: true },
+    select: { id: true, username: true, communityName: true, avatarUrl: true },
   },
   _count: { select: { registrations: true } },
 } as const;
@@ -23,7 +23,7 @@ export class EventsService {
 
   async list(query: ListEventsQueryDto) {
     const where: Prisma.EventWhereInput = {
-      startsAt: { gte: new Date() },
+      endsAt: { gte: new Date() },
       ...(query.category ? { category: { equals: query.category } } : {}),
       ...(query.search
         ? {
@@ -172,7 +172,7 @@ export class EventsService {
 
   async myRegistrations(user: AuthenticatedUser) {
     return this.prisma.eventRegistration.findMany({
-      where: { userId: user.id, event: { startsAt: { gte: new Date() } } },
+      where: { userId: user.id, event: { endsAt: { gte: new Date() } } },
       include: { event: { include: eventInclude } },
       orderBy: { event: { startsAt: 'asc' } },
     });

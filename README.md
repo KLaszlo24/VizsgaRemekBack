@@ -33,6 +33,7 @@ Minden kérés és válasz JSON. A védett útvonalak `Authorization: Bearer <ac
 | POST | `/api/auth/login` | Belépés (`email`, `password`) | Nem |
 | GET | `/api/auth/me` | Bejelentkezett felhasználó | Igen |
 | GET | `/api/users/me` | Saját profil és statisztikák | Igen |
+| PATCH | `/api/users/me` | Saját profilkép URL beállítása/törlése (`avatarUrl`) | Igen |
 | GET | `/api/users/:id` | Nyilvános profil és közelgő programjai | Nem |
 | GET | `/api/events` | Közelgő programok; `page`, `pageSize`, `category`, `search` szűrők | Nem |
 | GET | `/api/events/:id` | Program részletei | Nem |
@@ -45,6 +46,12 @@ Minden kérés és válasz JSON. A védett útvonalak `Authorization: Bearer <ac
 | POST | `/api/events/:id/bookmark` | Program mentése | Igen |
 | DELETE | `/api/events/:id/bookmark` | Mentés törlése | Igen |
 | GET | `/api/events/mine/bookmarks` | Mentett programok | Igen |
+| GET | `/api/chat/conversations` | Saját beszélgetések | Igen |
+| POST | `/api/chat/conversations` | Beszélgetés indítása (`participantId`) | Igen |
+| GET | `/api/chat/conversations/:id/messages` | Üzenetek listázása (`page`, `pageSize`) | Igen |
+| POST | `/api/chat/conversations/:id/messages` | Üzenet küldése (`body`) | Igen |
+
+A beszélgetés indításához küldd a másik felhasználó `participantId` értékét. A beszélgetés ID-jával kérhetők le az üzenetek, és küldhető új üzenet. Minden chat végpont csak a beszélgetés résztvevőinek engedélyezett. Az üzenetek mentődnek az adatbázisba; a kliens rendszeres lekéréssel frissítheti a chatet.
 
 Program létrehozásakor a mezők: `title`, `description`, `imageUrl` (opcionális, jelenleg publikus URL), `category`, `startsAt`, `endsAt` (ISO 8601 dátum/idő), `location`, `capacity`, `price` (egész szám, forint; alapérték 0). A jelszó minimum 8 karakter. A program adatlapja tartalmazza a szervezőt és a jelentkezők számát.
 
@@ -65,6 +72,10 @@ Példa program:
 ```
 
 A képfeltöltés még nincs bekötve: egyelőre a frontend vagy egy képtároló szolgáltatás publikus URL-jét kell az `imageUrl` mezőbe küldeni. A közösségi képnézethez hasonló webes UI később külön frontendként csatlakozhat a REST API-hoz.
+
+A profilkép beállításához küldj `PATCH /api/users/me` kérést például `{"avatarUrl":"https://example.com/profil.jpg"}` törzzsel. Törléshez add meg `{"avatarUrl":null}` értéket. A chat üzenetei adatbázisban tárolódnak, és az üzenetküldés/lekérés REST API-n keresztül történik; valós idejű push/WebSocket még nincs bekapcsolva, az új üzenetekhez a kliens kérje le újra a beszélgetést.
+
+Az esemény `startsAt` és `endsAt` mezői teljes dátum-idő értékek, így az esemény éjfél utánra is átnyúlhat, például `2026-12-20T22:00:00+01:00` – `2026-12-21T02:00:00+01:00`.
 
 ## Teszt és build
 
