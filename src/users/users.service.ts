@@ -15,6 +15,10 @@ export class UsersService {
         avatarUrl: true,
         createdAt: true,
         _count: { select: { events: true, registrations: true } },
+        reviewsReceived: {
+          include: { author: { select: { id: true, username: true, avatarUrl: true } }, event: { select: { id: true, title: true } } },
+          orderBy: { createdAt: 'desc' },
+        },
         events: {
           where: { endsAt: { gte: new Date() } },
           orderBy: { startsAt: 'asc' },
@@ -31,9 +35,32 @@ export class UsersService {
       stats: {
         organizedPrograms: user._count.events,
         registrations: user._count.registrations,
+        averageRating: user.reviewsReceived.length
+          ? Number((user.reviewsReceived.reduce((sum, review) => sum + review.rating, 0) / user.reviewsReceived.length).toFixed(2))
+          : null,
+        reviewCount: user.reviewsReceived.length,
       },
+      reviews: user.reviewsReceived,
       _count: undefined,
+      reviewsReceived: undefined,
     };
+  }
+
+  searchUsers(search: string) {
+    return this.prisma.user.findMany({
+      where: {
+        isBanned: false,
+        username: { contains: search },
+      },
+      select: {
+        id: true,
+        username: true,
+        communityName: true,
+        avatarUrl: true,
+      },
+      orderBy: { username: 'asc' },
+      take: 30,
+    });
   }
 
   async updateProfile(id: number, input: { avatarUrl?: string | null }) {

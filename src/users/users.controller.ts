@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, UseGuards } from '@nestjs/common';
-import { IsOptional, IsUrl, MaxLength, ValidateIf } from 'class-validator';
+import { IsOptional, IsString, IsUrl, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import { Query } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
@@ -11,6 +12,13 @@ class UpdateProfileDto {
   @IsUrl({ require_protocol: true })
   @MaxLength(2048)
   avatarUrl?: string | null;
+}
+
+class SearchUsersQueryDto {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(50)
+  search!: string;
 }
 
 @Controller('users')
@@ -27,6 +35,11 @@ export class UsersController {
   @UseGuards(AuthGuard)
   updateMe(@CurrentUser() user: AuthenticatedUser, @Body() input: UpdateProfileDto) {
     return this.usersService.updateProfile(user.id, input);
+  }
+
+  @Get()
+  search(@Query() query: SearchUsersQueryDto) {
+    return this.usersService.searchUsers(query.search);
   }
 
   @Get(':id')

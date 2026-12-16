@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -8,6 +9,8 @@ import { createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } fr
 import { promisify } from 'node:util';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthenticatedUser } from './auth.types.js';
+import { containsProfanity } from '../common/profanity.js';
+import { BadRequestException } from '@nestjs/common';
 
 const scrypt = promisify(scryptCallback);
 const publicUser = {
@@ -37,6 +40,9 @@ export class AuthService {
     communityName?: string;
     avatarUrl?: string;
   }) {
+    if (containsProfanity(input.username) || (input.communityName && containsProfanity(input.communityName))) {
+      throw new BadRequestException('A profil nem tartalmazhat sértő vagy trágár kifejezést.');
+    }
     const passwordHash = await this.hashPassword(input.password);
 
     try {
@@ -72,7 +78,7 @@ export class AuthService {
     return this.createSession(safeUser);
   }
 
-  verifyToken(token: string): AuthenticatedUser {
+  private verifyToken(token: string): Pick<AuthenticatedUser, 'id' | 'email' | 'username'> {
     try {
       const [encodedHeader, encodedPayload, signature, extra] = token.split('.');
       if (!encodedHeader || !encodedPayload || !signature || extra !== undefined) {
@@ -100,6 +106,18 @@ export class AuthService {
     } catch {
       throw new UnauthorizedException('Érvénytelen vagy lejárt bejelentkezési token.');
     }
+  }
+
+  async authenticateToken(token: string): Promise<AuthenticatedUser> {
+    const claims = this.verifyToken(token);
+    const user = await this.prisma.user.findUnique({
+      where: { id: claims.id },
+      select: { id: true, email: true, username: true, role: true, isBanned: true },
+    });
+    if (!user || user.isBanned) {
+      throw new ForbiddenException('A fiók nem használható, mert le van tiltva.');
+    }
+    return { id: user.id, email: user.email, username: user.username, role: user.role };
   }
 
   private createSession(user: {

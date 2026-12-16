@@ -7,6 +7,11 @@ datasource db {
   provider = "mysql"
 }
 
+enum UserRole {
+  USER
+  ADMIN
+}
+
 model User {
   id            Int                 @id @default(autoincrement())
   email         String              @unique @db.VarChar(191)
@@ -14,6 +19,9 @@ model User {
   passwordHash  String              @db.VarChar(255)
   communityName String              @default("Közösség") @db.VarChar(100)
   avatarUrl     String?             @db.VarChar(2048)
+  role          UserRole            @default(USER)
+  isBanned      Boolean             @default(false)
+  calendarToken String?             @unique @db.VarChar(64)
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
   events        Event[]             @relation("EventOrganizer")
@@ -22,6 +30,10 @@ model User {
   conversationsAsFirst  Conversation[] @relation("ConversationFirstUser")
   conversationsAsSecond Conversation[] @relation("ConversationSecondUser")
   sentMessages          ChatMessage[]  @relation("MessageSender")
+  reportsCreated        EventReport[]  @relation("ReportCreator")
+  feedback              AdminFeedback[]
+  reviewsGiven          EventReview[]   @relation("ReviewAuthor")
+  reviewsReceived       EventReview[]   @relation("ReviewTarget")
 }
 
 model Event {
@@ -41,6 +53,8 @@ model Event {
   organizer     User                @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Cascade)
   registrations EventRegistration[]
   bookmarks     EventBookmark[]
+  reports       EventReport[]
+  reviews       EventReview[]
 
   @@index([startsAt])
   @@index([category])
@@ -96,4 +110,58 @@ model ChatMessage {
 
   @@index([conversationId, createdAt])
   @@index([senderId])
+}
+
+model EventCategory {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique @db.VarChar(80)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model EventReport {
+  id          Int       @id @default(autoincrement())
+  eventId     Int
+  reporterId  Int
+  reason      String    @db.VarChar(2000)
+  status      String    @default("OPEN") @db.VarChar(20)
+  adminNote   String?   @db.VarChar(2000)
+  createdAt   DateTime  @default(now())
+  resolvedAt  DateTime?
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  reporter    User      @relation("ReportCreator", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([eventId])
+}
+
+model AdminFeedback {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  subject   String   @db.VarChar(150)
+  message   String   @db.VarChar(4000)
+  status    String   @default("OPEN") @db.VarChar(20)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model EventReview {
+  id         Int      @id @default(autoincrement())
+  eventId    Int
+  authorId   Int
+  targetId   Int
+  rating     Int
+  comment    String?  @db.VarChar(2000)
+  isSkipped  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  author     User     @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  target     User     @relation("ReviewTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, authorId, targetId])
+  @@index([targetId, createdAt])
 }

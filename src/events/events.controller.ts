@@ -15,6 +15,7 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import { CreateEventDto, ListEventsQueryDto, UpdateEventDto } from './event.dto.js';
 import { EventsService } from './events.service.js';
+import { CreateEventReportDto, CreateEventReviewDto } from './event-moderation.dto.js';
 
 @Controller('events')
 export class EventsController {
@@ -23,6 +24,11 @@ export class EventsController {
   @Get()
   list(@Query() query: ListEventsQueryDto) {
     return this.eventsService.list(query);
+  }
+
+  @Get('categories')
+  categories() {
+    return this.eventsService.listCategories();
   }
 
   @Get('mine/registrations')
@@ -37,9 +43,45 @@ export class EventsController {
     return this.eventsService.myBookmarks(user);
   }
 
+  @Get('mine/reviews')
+  @UseGuards(AuthGuard)
+  pendingReviews(@CurrentUser() user: AuthenticatedUser) {
+    return this.eventsService.pendingReviews(user);
+  }
+
   @Get(':id')
   getById(@Param('id', ParseIntPipe) id: number) {
     return this.eventsService.getById(id);
+  }
+
+  @Post(':id/report')
+  @UseGuards(AuthGuard)
+  report(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() input: CreateEventReportDto,
+  ) {
+    return this.eventsService.report(id, user, input);
+  }
+
+  @Post(':id/reviews')
+  @UseGuards(AuthGuard)
+  review(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() input: CreateEventReviewDto,
+  ) {
+    return this.eventsService.review(id, user, input);
+  }
+
+  @Post(':id/reviews/:targetId/skip')
+  @UseGuards(AuthGuard)
+  skipReview(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('targetId', ParseIntPipe) targetId: number,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.eventsService.review(id, user, { targetId, rating: 5 }, true);
   }
 
   @Post()

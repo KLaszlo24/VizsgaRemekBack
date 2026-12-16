@@ -14,7 +14,7 @@ type AuthenticatedRequest = Request & { user: AuthenticatedUser };
 export class AuthGuard implements CanActivate {
   constructor(private readonly authService: AuthService) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const authorization = request.headers.authorization;
     const token = authorization?.startsWith('Bearer ')
@@ -25,7 +25,7 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('Bejelentkezés szükséges.');
     }
 
-    request.user = this.authService.verifyToken(token);
+    request.user = await this.authService.authenticateToken(token);
     return true;
   }
 }

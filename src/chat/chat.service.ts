@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import type { MessageListQueryDto } from './chat.dto.js';
+import { containsProfanity } from '../common/profanity.js';
 
 const participantSelect = {
   id: true,
@@ -108,6 +109,9 @@ export class ChatService {
   }
 
   async sendMessage(conversationId: number, user: AuthenticatedUser, body: string) {
+    if (containsProfanity(body)) {
+      throw new BadRequestException('Az üzenet nem tartalmazhat sértő vagy trágár kifejezést.');
+    }
     await this.ensureParticipant(conversationId, user.id);
     const message = await this.prisma.$transaction(async (transaction) => {
       const created = await transaction.chatMessage.create({

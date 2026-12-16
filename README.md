@@ -47,9 +47,11 @@ Minden kérés és válasz JSON. A védett útvonalak `Authorization: Bearer <ac
 | GET | `/api/users/me` | Saját profil és statisztikák | Igen |
 | PATCH | `/api/users/me` | Saját profilkép URL beállítása/törlése (`avatarUrl`) | Igen |
 | GET | `/api/users/:id` | Nyilvános profil és közelgő programjai | Nem |
+| GET | `/api/users?search=név` | Felhasználó keresése név szerint | Nem |
 | GET | `/api/events` | Közelgő programok; `page`, `pageSize`, `category`, `search` szűrők | Nem |
 | GET | `/api/events/:id` | Program részletei | Nem |
 | POST | `/api/events` | Program létrehozása | Igen |
+| GET | `/api/events/categories` | Aktív programkategóriák | Nem |
 | PATCH | `/api/events/:id` | Saját program módosítása | Igen |
 | DELETE | `/api/events/:id` | Saját program törlése | Igen |
 | POST | `/api/events/:id/join` | Jelentkezés programra | Igen |
@@ -58,10 +60,37 @@ Minden kérés és válasz JSON. A védett útvonalak `Authorization: Bearer <ac
 | POST | `/api/events/:id/bookmark` | Program mentése | Igen |
 | DELETE | `/api/events/:id/bookmark` | Mentés törlése | Igen |
 | GET | `/api/events/mine/bookmarks` | Mentett programok | Igen |
+| GET | `/api/events/mine/reviews` | Lejárt programok még hiányzó értékelései | Igen |
+| POST | `/api/events/:id/report` | Program bejelentése (`reason`) | Igen |
+| POST | `/api/events/:id/reviews` | Résztvevő/szervező értékelése (`targetId`, `rating`, `comment`) | Igen |
+| POST | `/api/events/:id/reviews/:targetId/skip` | Értékelés kihagyása, automatikus 5 csillag | Igen |
 | GET | `/api/chat/conversations` | Saját beszélgetések | Igen |
 | POST | `/api/chat/conversations` | Beszélgetés indítása (`participantId`) | Igen |
 | GET | `/api/chat/conversations/:id/messages` | Üzenetek listázása (`page`, `pageSize`) | Igen |
 | POST | `/api/chat/conversations/:id/messages` | Üzenet küldése (`body`) | Igen |
+| GET | `/api/calendar/mine` | Saját programnaptár és Google Naptár feliratkozási link | Igen |
+| GET | `/api/calendar/feed/:token.ics` | iCalendar feed Google Naptárhoz | Link birtoklása |
+| GET | `/api/notifications/holidays` | Aktív ünnepi üzenetek | Nem |
+| POST | `/api/feedback` | Visszajelzés küldése az adminnak (`subject`, `message`) | Igen |
+
+Admin belépés: `admin@gmail.com` / `admin123` (fejlesztői seed fiók; a seedeléskor `ADMIN_PASSWORD`-dal cserélhető). Az admin összes útvonala Bearer tokent igényel:
+
+| Módszer | Útvonal | Leírás |
+|---|---|---|
+| GET/POST | `/api/admin/categories` | Kategóriák listázása / hozzáadása |
+| PATCH/DELETE | `/api/admin/categories/:id` | Kategória módosítása, aktiválása vagy csökkentése/törlése |
+| GET | `/api/admin/reports` | Bejelentések listája |
+| PATCH | `/api/admin/reports/:id` | Bejelentés kezelése (`status`, `adminNote`) |
+| DELETE | `/api/admin/events/:id` | Program törlése |
+| PATCH | `/api/admin/users/:id/ban` | Felhasználó tiltása/feloldása (`isBanned`) |
+| DELETE | `/api/admin/users/:id` | Felhasználó törlése |
+| GET/PATCH | `/api/admin/feedback` | Visszajelzések listázása / állapotuk módosítása |
+
+A program értékelése csak a vége után lehetséges; résztvevő a szervezőt, a szervező pedig a résztvevőket értékelheti. A `skip` végpont automatikusan 5 csillagos értékelést rögzít az adott személyre. Az értékelések nyilvánosan megjelennek a profilokon. A tiltás azonnal érvényesül, a már kiadott token sem használható tovább.
+
+A Google Naptár az iCalendar feed URL-t tudja felvenni (Google Naptár → Más naptárak → URL alapján). Ehhez az `API_PUBLIC_URL`-nek a Google szerverei felől is elérhető HTTPS URL-re kell mutatnia; localhost/LAN cím internetes Google-integrációhoz nem elegendő. A feed URL titkos, személyes naptárhivatkozásként kezelendő.
+
+Az ünnepi üzeneteket a frontend a `GET /api/notifications/holidays` végpont időszakos lekérésével jelenítheti meg. A trágárságszűrő a felhasználónév, programleírás, chat és visszajelzés alapvető szövegeit ellenőrzi; ez nem helyettesít emberi moderációt.
 
 A beszélgetés indításához küldd a másik felhasználó `participantId` értékét. A beszélgetés ID-jával kérhetők le az üzenetek, és küldhető új üzenet. Minden chat végpont csak a beszélgetés résztvevőinek engedélyezett. Az üzenetek mentődnek az adatbázisba; a kliens rendszeres lekéréssel frissítheti a chatet.
 

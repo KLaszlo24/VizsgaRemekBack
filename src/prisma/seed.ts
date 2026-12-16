@@ -37,6 +37,28 @@ async function hashPassword(password: string): Promise<string> {
 
 async function main() {
   const passwordHash = await hashPassword(demoPassword);
+  const adminPasswordHash = await hashPassword(process.env['ADMIN_PASSWORD'] ?? 'admin123');
+  await prisma.user.upsert({
+    where: { email: 'admin@gmail.com' },
+    update: { username: 'admin', communityName: 'Admin', passwordHash: adminPasswordHash, role: 'ADMIN' },
+    create: { email: 'admin@gmail.com', username: 'admin', communityName: 'Admin', passwordHash: adminPasswordHash, role: 'ADMIN' },
+  });
+
+  const categories = [
+    'Sport & Mozgás', 'Wellness', 'Kikapcsolódás', 'Természet',
+    'Tánc', 'Zene', 'Film & mozi', 'Kultúra', 'Gasztronómia', 'Főzés',
+    'Kézműves', 'Fotózás', 'Könyvklub', 'Társasjáték', 'Technológia',
+    'Oktatás', 'Nyelvtanulás', 'Önkéntesség', 'Családi program', 'Gyerekprogram',
+    'Állatbarát', 'Városnézés', 'Kerékpározás', 'Futás', 'Vízisportok',
+  ];
+  for (const name of categories) {
+    await prisma.eventCategory.upsert({
+      where: { name },
+      update: { isActive: true },
+      create: { name },
+    });
+  }
+
   const organizer = await prisma.user.upsert({
     where: { email: 'tamas@example.com' },
     update: {
@@ -165,6 +187,8 @@ async function main() {
   }
 
   console.log(`Seed kész: ${events.length} program, ${attendees.length + 1} demo felhasználó.`);
+  console.log('Admin: admin@gmail.com');
+  console.log(`Admin jelszó: ${process.env['ADMIN_PASSWORD'] ?? 'admin123'}`);
   console.log('Szervező: tamas@example.com');
   console.log('Résztvevő: demo01@example.com');
   console.log(`Jelszó mindkét fiókhoz: ${demoPassword}`);
